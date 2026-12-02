@@ -157,6 +157,11 @@ function cellEnd(time: string) {
   return `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`;
 }
 
+function halfHourSlot(time: string) {
+  const minutes = Math.floor(timeToMinutes(time) / 30) * 30;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 function scheduleBlockColor(index: number) {
   const colors = [
     "bg-blue-600 border-blue-800",
@@ -842,6 +847,98 @@ export default function AdminClassroomSchedulePage() {
           </div>
 
           {scheduleMode === "day" ? (
+            activeClassroomId() === "all" ? (
+              <div className="overflow-x-auto border rounded-xl">
+                <table
+                  className="min-w-full table-fixed border-collapse text-sm"
+                  style={{ width: `${104 + classrooms.length * 220}px` }}
+                >
+                  <colgroup>
+                    <col style={{ width: 104 }} />
+                    {classrooms.map((room) => (
+                      <col key={room.id} style={{ width: 220 }} />
+                    ))}
+                  </colgroup>
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="sticky left-0 z-20 border-b border-r bg-gray-50 p-3 text-left">
+                        Time
+                      </th>
+                      {classrooms.map((room) => (
+                        <th key={room.id} className="border-b border-r p-3 text-center font-semibold">
+                          {room.room_number}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {times.map((time, timeIndex) => (
+                      <tr key={time}>
+                        <th className="sticky left-0 z-10 h-12 whitespace-nowrap border-b border-r bg-gray-50 px-3 text-right font-medium text-gray-700">
+                          {formatTime12(time)}
+                        </th>
+
+                        {classrooms.map((room, roomIndex) => {
+                          const booking = bookingForCell(room.id, scheduleDate, time);
+
+                          if (booking) {
+                            const startSlot = halfHourSlot(booking.start_time);
+                            if (startSlot !== time) return null;
+
+                            const rowSpan = Math.max(
+                              1,
+                              Math.min(
+                                Math.ceil(
+                                  (timeToMinutes(booking.end_time) - timeToMinutes(startSlot)) / 30
+                                ),
+                                times.length - timeIndex
+                              )
+                            );
+                            const label = [
+                              `${formatTime12(booking.start_time)}-${formatTime12(booking.end_time)}`,
+                              bookingPerson(booking),
+                              booking.remark,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ");
+
+                            return (
+                              <td
+                                key={room.id}
+                                rowSpan={rowSpan}
+                                className="border-b border-r p-1 align-top"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => openEditBooking(booking)}
+                                  title={label}
+                                  className={`${scheduleBlockColor(roomIndex)} w-full overflow-hidden rounded border px-2 py-1 text-left text-xs text-white shadow-sm hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-gray-900`}
+                                  style={{ height: `${rowSpan * 48 - 8}px` }}
+                                >
+                                  <span className="line-clamp-4">{label}</span>
+                                </button>
+                              </td>
+                            );
+                          }
+
+                          return (
+                            <td key={room.id} className="h-12 border-b border-r p-0">
+                              <button
+                                type="button"
+                                onClick={() => openNewBooking(scheduleDate, room.id, time)}
+                                aria-label={`Add classroom booking ${room.room_number} ${formatTime12(time)}`}
+                                className="h-12 w-full bg-white hover:bg-gray-50 focus:bg-gray-100"
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
             <div className="overflow-x-auto border rounded-xl">
               <table
                 className="min-w-full table-fixed border-collapse text-center text-sm"
@@ -930,6 +1027,7 @@ export default function AdminClassroomSchedulePage() {
                 </tbody>
               </table>
             </div>
+            )
           ) : (
             <div className="overflow-x-auto border rounded-xl">
               <div
