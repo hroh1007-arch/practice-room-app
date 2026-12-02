@@ -231,7 +231,10 @@ export default function AdminClassroomSchedulePage() {
 
   useEffect(() => {
     if (classrooms.length === 0) return;
-    if (!classrooms.some((room) => room.id === selectedClassroomId)) {
+    if (
+      selectedClassroomId !== "all" &&
+      !classrooms.some((room) => room.id === selectedClassroomId)
+    ) {
       setSelectedClassroomId(classrooms[0].id);
     }
   }, [classrooms, selectedClassroomId]);
@@ -305,6 +308,7 @@ export default function AdminClassroomSchedulePage() {
 
   function visibleClassrooms() {
     const classroomId = activeClassroomId();
+    if (classroomId === "all") return classrooms;
     return classroomId ? classrooms.filter((room) => room.id === classroomId) : [];
   }
 
@@ -779,7 +783,12 @@ export default function AdminClassroomSchedulePage() {
                 Day
               </button>
               <button
-                onClick={() => setScheduleMode("week")}
+                onClick={() => {
+                  if (activeClassroomId() === "all") {
+                    setSelectedClassroomId(classrooms[0]?.id || "");
+                  }
+                  setScheduleMode("week");
+                }}
                 className={scheduleMode === "week" ? "bg-gray-900 text-white px-4 py-2" : "bg-white px-4 py-2 hover:bg-gray-100"}
               >
                 Week
@@ -815,10 +824,15 @@ export default function AdminClassroomSchedulePage() {
 
             <select
               value={activeClassroomId()}
-              onChange={(event) => setSelectedClassroomId(event.target.value)}
+              onChange={(event) => {
+                const classroomId = event.target.value;
+                setSelectedClassroomId(classroomId);
+                if (classroomId === "all") setScheduleMode("day");
+              }}
               aria-label="Classroom"
               className="border rounded-lg px-4 py-2 min-w-40 bg-white"
             >
+              <option value="all">All rooms</option>
               {classrooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.room_number}
